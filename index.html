@@ -1,0 +1,436 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>exmadeW - Ultra Neon Glass UI</title>
+<style>
+  /* Reset */
+  *, *::before, *::after {
+    box-sizing: border-box;
+  }
+  html, body {
+    margin: 0; padding: 0; height: 100%;
+    overflow: hidden;
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    background: #05050a;
+    color: #ff0033;
+    --brightness: 1;
+    --bg-glass: rgba(0,0,0,0.15);
+    --btn-bg: rgba(255, 0, 51, 0.1);
+    --btn-hover: rgba(255, 0, 51, 0.25);
+    --text-glow: #ff0033;
+  }
+  body.theme-gray-white {
+    background: #f7f7f7;
+    color: #222;
+    --bg-glass: rgba(255,255,255,0.3);
+    --btn-bg: rgba(200, 200, 200, 0.4);
+    --btn-hover: rgba(150, 150, 150, 0.6);
+    --text-glow: #444;
+  }
+  body.theme-blue-yellow {
+    background: #001122;
+    color: #ffea00;
+    --bg-glass: rgba(0, 0, 50, 0.3);
+    --btn-bg: rgba(255, 238, 0, 0.15);
+    --btn-hover: rgba(255, 238, 0, 0.35);
+    --text-glow: #ffea00;
+  }
+
+  #particleCanvas {
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    background: transparent;
+  }
+  main {
+    position: relative;
+    z-index: 10;
+    max-width: 440px;
+    margin: 5vh auto;
+    background: var(--bg-glass);
+    border-radius: 24px;
+    padding: 2rem 2.5rem 3rem;
+    box-shadow: 0 0 20px var(--text-glow);
+    color: inherit;
+    user-select: none;
+    backdrop-filter: saturate(180%) brightness(110%);
+    transition: background 0.3s ease, color 0.3s ease;
+  }
+  h1.logo {
+    margin: 0 0 1.5rem 0;
+    font-weight: 900;
+    font-size: 3rem;
+    text-align: center;
+    text-shadow:
+      0 0 8px var(--text-glow),
+      0 0 16px var(--text-glow),
+      0 0 24px var(--text-glow);
+  }
+  #page-container {
+    display: flex;
+    flex-direction: column;
+    gap: 1.4rem;
+  }
+  .btn {
+    position: relative;
+    cursor: pointer;
+    font-weight: 700;
+    font-size: 1.15rem;
+    padding: 1rem 2rem;
+    background: var(--btn-bg);
+    border-radius: 18px;
+    border: none;
+    color: inherit;
+    text-align: center;
+    box-shadow:
+      0 0 6px var(--text-glow);
+    overflow: hidden;
+    user-select: none;
+    transition:
+      background 0.25s ease,
+      box-shadow 0.25s ease;
+    will-change: transform;
+  }
+  .btn:hover, .btn:focus {
+    background: var(--btn-hover);
+    box-shadow:
+      0 0 15px var(--text-glow),
+      0 0 35px var(--text-glow);
+    outline: none;
+    transform: translateY(-3px);
+  }
+  .btn.discord {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    color: var(--text-glow);
+  }
+  .btn.discord svg {
+    filter: drop-shadow(0 0 3px var(--text-glow));
+    width: 22px;
+    height: 22px;
+  }
+  .ripple {
+    position: absolute;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.3);
+    animation: rippleEffect 0.5s ease-out forwards;
+    pointer-events: none;
+    transform: scale(0);
+    will-change: transform, opacity;
+    z-index: 10;
+  }
+  @keyframes rippleEffect {
+    to {
+      opacity: 0;
+      transform: scale(4);
+    }
+  }
+  .brightness-container {
+    margin-top: 2.5rem;
+    font-weight: 600;
+    font-size: 1rem;
+    display: flex;
+    align-items: center;
+    gap: 15px;
+    user-select: none;
+  }
+  .brightness-container label {
+    flex-shrink: 0;
+  }
+  .brightness-container input[type=range] {
+    flex-grow: 1;
+    -webkit-appearance: none;
+    height: 8px;
+    border-radius: 12px;
+    background: var(--btn-bg);
+    cursor: pointer;
+    box-shadow: 0 0 6px var(--text-glow);
+    transition: background 0.3s ease;
+  }
+  .brightness-container input[type=range]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 20px;
+    height: 20px;
+    background: var(--text-glow);
+    border-radius: 50%;
+    box-shadow: 0 0 8px var(--text-glow);
+    cursor: pointer;
+    transition: background 0.3s ease;
+  }
+  .brightness-container input[type=range]:focus {
+    outline: none;
+  }
+  .back-btn {
+    font-size: 1rem;
+    background: transparent;
+    box-shadow: none;
+    color: inherit;
+    text-decoration: underline;
+    cursor: pointer;
+    margin-bottom: 1rem;
+    padding-left: 0;
+    width: fit-content;
+  }
+
+  /* Page transitions: fade & slide */
+  .fade-in {
+    animation: fadeInSlide 0.45s ease forwards;
+  }
+  .fade-out {
+    animation: fadeOutSlide 0.4s ease forwards;
+  }
+  @keyframes fadeInSlide {
+    from { opacity: 0; transform: translateY(15px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  @keyframes fadeOutSlide {
+    from { opacity: 1; transform: translateY(0); }
+    to { opacity: 0; transform: translateY(15px); }
+  }
+
+  /* Responsive */
+  @media (max-width: 480px) {
+    main {
+      margin: 4vh 1rem;
+      width: calc(100% - 2rem);
+      padding: 1.8rem 1.5rem 2.2rem;
+    }
+    h1.logo {
+      font-size: 2.5rem;
+    }
+  }
+</style>
+</head>
+<body class="theme-red-black" style="filter:brightness(var(--brightness));">
+<canvas id="particleCanvas"></canvas>
+<main>
+  <h1 class="logo">exmade</h1>
+  <div id="page-container"></div>
+
+  <div class="brightness-container">
+    <label for="brightness-slider">Brightness</label>
+    <input type="range" id="brightness-slider" min="0.5" max="1.5" step="0.01" value="1" />
+  </div>
+</main>
+<script>
+  // ==== Setup Canvas ====
+  const canvas = document.getElementById('particleCanvas');
+  const ctx = canvas.getContext('2d');
+  let w, h;
+
+  function resize() {
+    w = window.innerWidth;
+    h = window.innerHeight;
+    canvas.width = w;
+    canvas.height = h;
+  }
+  resize();
+  window.addEventListener('resize', resize);
+
+  // ==== Particle Class ====
+  class Particle {
+    constructor() {
+      this.x = Math.random() * w;
+      this.y = Math.random() * h;
+      this.radius = Math.random() * 1.5 + 1;
+      this.speedX = (Math.random() - 0.5) * 0.25;
+      this.speedY = (Math.random() - 0.5) * 0.25;
+      this.baseColor = '255, 0, 51'; // Neon red rgb
+    }
+    update() {
+      this.x += this.speedX;
+      this.y += this.speedY;
+      if (this.x < 0) this.x = w;
+      else if (this.x > w) this.x = 0;
+      if (this.y < 0) this.y = h;
+      else if (this.y > h) this.y = 0;
+    }
+    draw() {
+      ctx.beginPath();
+      const gradient = ctx.createRadialGradient(this.x, this.y, 0, this.x, this.y, this.radius * 6);
+      gradient.addColorStop(0, `rgba(${this.baseColor},0.8)`);
+      gradient.addColorStop(1, `rgba(${this.baseColor},0)`);
+      ctx.fillStyle = gradient;
+      ctx.shadowColor = `rgba(${this.baseColor},0.8)`;
+      ctx.shadowBlur = 10;
+      ctx.arc(this.x, this.y, this.radius, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+
+  // ==== Initialize particles ====
+  const particles = [];
+  const PARTICLE_COUNT = 100;
+  for (let i = 0; i < PARTICLE_COUNT; i++) {
+    particles.push(new Particle());
+  }
+
+  // ==== Connect Particles ====
+  function connectParticles(maxDist = 120) {
+    for (let i = 0; i < PARTICLE_COUNT; i++) {
+      for (let j = i + 1; j < PARTICLE_COUNT; j++) {
+        const dx = particles[i].x - particles[j].x;
+        const dy = particles[i].y - particles[j].y;
+        const dist = Math.sqrt(dx * dx + dy * dy);
+        if (dist < maxDist) {
+          ctx.beginPath();
+          ctx.strokeStyle = `rgba(255,0,51,${1 - dist / maxDist})`;
+          ctx.lineWidth = 1;
+          ctx.shadowColor = `rgba(255,0,51,0.6)`;
+          ctx.shadowBlur = 5;
+          ctx.moveTo(particles[i].x, particles[i].y);
+          ctx.lineTo(particles[j].x, particles[j].y);
+          ctx.stroke();
+        }
+      }
+    }
+  }
+
+  // ==== Animation Loop ====
+  function animate() {
+    ctx.clearRect(0, 0, w, h);
+    particles.forEach(p => {
+      p.update();
+      p.draw();
+    });
+    connectParticles();
+    requestAnimationFrame(animate);
+  }
+  animate();
+
+  // ==== Ripple Effect ====
+  function addRippleEffect(elem) {
+    elem.addEventListener('click', e => {
+      const oldRipple = elem.querySelector('.ripple');
+      if (oldRipple) oldRipple.remove();
+
+      const ripple = document.createElement('span');
+      ripple.classList.add('ripple');
+      elem.appendChild(ripple);
+
+      const rect = elem.getBoundingClientRect();
+      const size = Math.max(rect.width, rect.height);
+      ripple.style.width = ripple.style.height = size + 'px';
+      ripple.style.left = `${e.clientX - rect.left - size / 2}px`;
+      ripple.style.top = `${e.clientY - rect.top - size / 2}px`;
+
+      ripple.addEventListener('animationend', () => ripple.remove());
+    });
+  }
+
+  // ==== Brightness Slider ====
+  const brightnessSlider = document.getElementById('brightness-slider');
+  brightnessSlider.addEventListener('input', e => {
+    const val = e.target.value;
+    document.documentElement.style.setProperty('--brightness', val);
+    document.body.style.filter = `brightness(${val})`;
+  });
+
+  // ==== Theme switching & page routing ====
+
+  const themes = ['theme-red-black', 'theme-gray-white', 'theme-blue-yellow'];
+  let currentThemeIndex = 0;
+
+  function applyTheme(idx) {
+    themes.forEach(t => document.body.classList.remove(t));
+    document.body.classList.add(themes[idx]);
+    currentThemeIndex = idx;
+  }
+
+  const pageContainer = document.getElementById('page-container');
+
+  function fadeOut(element, callback) {
+    element.classList.add('fade-out');
+    element.classList.remove('fade-in');
+    element.addEventListener('animationend', () => {
+      callback();
+      element.classList.remove('fade-out');
+      element.classList.add('fade-in');
+    }, { once: true });
+  }
+
+  function renderMainMenu() {
+    fadeOut(pageContainer, () => {
+      pageContainer.innerHTML = '';
+
+      // Methods Button
+      const btnMethods = document.createElement('button');
+      btnMethods.textContent = 'Methods';
+      btnMethods.className = 'btn';
+      addRippleEffect(btnMethods);
+      btnMethods.addEventListener('click', () => renderMethodsPage());
+      pageContainer.appendChild(btnMethods);
+
+      // Discord Button
+      const btnDiscord = document.createElement('a');
+      btnDiscord.href = 'https://discord.gg/skDSzwCScu';
+      btnDiscord.target = '_blank';
+      btnDiscord.rel = 'noopener noreferrer';
+      btnDiscord.className = 'btn discord';
+      btnDiscord.innerHTML = `
+        <svg aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 512" fill="${getComputedStyle(document.body).getPropertyValue('--text-glow')}" >
+          <path d="M297.216 243.2c-13.248 0-24 11.552-24 25.856 0 14.08 10.688 25.6 24 25.6 13.184 0 24-11.52 24-25.6 0-14.304-10.688-25.856-24-25.856zm146.624-52.8c-6.208-6.464-16-7.296-23.04-2.816-34.432 20.736-70.016 32.448-107.84 32.448-37.824 0-73.408-11.712-107.84-32.448-7.04-4.48-16.896-3.648-23.04 2.816-22.08 22.528-33.984 50.112-38.4 75.584-2.88 15.04-3.136 29.696-.96 43.84 28.288 21.12 69.44 34.048 111.04 34.048 42.048 0 83.008-13.024 111.04-34.048 2.176-14.144 1.92-28.8-.96-43.84-4.416-25.472-16.32-53.056-38.4-75.584zM210.048 298.496c-15.872 0-28.672-14.72-28.672-32.832s12.8-32.832 28.672-32.832c15.104 0 27.456 14.72 27.456 32.832s-12.352 32.832-27.456 32.832zm160 0c-15.872 0-28.672-14.72-28.672-32.832s12.8-32.832 28.672-32.832c15.104 0 27.456 14.72 27.456 32.832s-12.352 32.832-27.456 32.832z"/>
+        </svg>
+        Our Discord
+      `;
+      addRippleEffect(btnDiscord);
+      pageContainer.appendChild(btnDiscord);
+
+      // Theme switcher button
+      const themeBtn = document.createElement('button');
+      themeBtn.textContent = 'Change Theme';
+      themeBtn.className = 'btn';
+      addRippleEffect(themeBtn);
+      themeBtn.addEventListener('click', () => {
+        applyTheme((currentThemeIndex + 1) % themes.length);
+      });
+      pageContainer.appendChild(themeBtn);
+    });
+  }
+
+  function renderMethodsPage() {
+    fadeOut(pageContainer, () => {
+      pageContainer.innerHTML = '';
+
+      // Back Button
+      const backBtn = document.createElement('button');
+      backBtn.textContent = '← Back';
+      backBtn.className = 'btn back-btn';
+      addRippleEffect(backBtn);
+      backBtn.addEventListener('click', () => renderMainMenu());
+      pageContainer.appendChild(backBtn);
+
+      // Methods links
+      const methods = [
+        { name: 'Splunk', url: 'https://app.splunk.gg/u/exmadeGG' },
+        { name: 'Injuries', url: 'https://www.logged.tg/auth/exmade' },
+        { name: 'Cookie Bypasser', url: 'https://app.splunk.gg/u/exmadeGG' },
+        { name: 'Hyperlink Gen', url: 'https://dsprs.vercel.app/hyperlink' }
+      ];
+
+      methods.forEach(({name, url}) => {
+        const a = document.createElement('a');
+        a.href = url;
+        a.target = '_blank';
+        a.rel = 'noopener noreferrer';
+        a.className = 'btn';
+        a.textContent = name;
+        addRippleEffect(a);
+        pageContainer.appendChild(a);
+      });
+    });
+  }
+
+  // Initial load
+  document.addEventListener('DOMContentLoaded', () => {
+    applyTheme(0);
+    renderMainMenu();
+  });
+</script>
+</body>
+</html>
